@@ -1,0 +1,25 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isCompanyPath(companyId) {
+      return signedIn()
+        && request.auth.token.companyIds != null
+        && companyId in request.auth.token.companyIds;
+    }
+
+    match /companies/{companyId}/{allPaths=**} {
+      allow read: if isCompanyPath(companyId);
+      allow write: if isCompanyPath(companyId)
+        && request.resource.size < 10 * 1024 * 1024;
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

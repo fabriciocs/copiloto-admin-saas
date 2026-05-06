@@ -1,0 +1,116 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function membershipDoc(companyId) {
+      return /databases/$(database)/documents/memberships/$(companyId + "_" + request.auth.uid);
+    }
+
+    function isMembership(companyId) {
+      return signedIn()
+        && exists(membershipDoc(companyId))
+        && get(membershipDoc(companyId)).data.status == "active";
+    }
+
+    function role(companyId) {
+      return get(membershipDoc(companyId)).data.role;
+    }
+
+    function hasAnyRole(companyId, allowedRoles) {
+      return isMembership(companyId) && role(companyId) in allowedRoles;
+    }
+
+    match /companies/{companyId} {
+      allow read: if isMembership(companyId);
+      allow create: if signedIn();
+      allow update: if hasAnyRole(companyId, ["admin"]);
+      allow delete: if false;
+    }
+
+    match /memberships/{membershipId} {
+      allow read: if signedIn() && resource.data.userId == request.auth.uid
+        || (signedIn() && isMembership(resource.data.companyId));
+      allow create, update: if signedIn()
+        && hasAnyRole(request.resource.data.companyId, ["admin"]);
+      allow delete: if false;
+    }
+
+    match /clients/{clientId} {
+      allow read: if isMembership(resource.data.companyId);
+      allow create: if hasAnyRole(request.resource.data.companyId, ["admin", "finance", "commercial"]);
+      allow update: if hasAnyRole(resource.data.companyId, ["admin", "finance", "commercial"])
+        && request.resource.data.companyId == resource.data.companyId;
+      allow delete: if false;
+    }
+
+    match /client_contacts/{contactId} {
+      allow read: if isMembership(resource.data.companyId);
+      allow create: if hasAnyRole(request.resource.data.companyId, ["admin", "finance", "commercial"]);
+      allow update: if hasAnyRole(resource.data.companyId, ["admin", "finance", "commercial"])
+        && request.resource.data.companyId == resource.data.companyId;
+      allow delete: if false;
+    }
+
+    match /opportunities/{id} {
+      allow read: if isMembership(resource.data.companyId);
+      allow create: if hasAnyRole(request.resource.data.companyId, ["admin", "commercial"]);
+      allow update: if hasAnyRole(resource.data.companyId, ["admin", "commercial"])
+        && request.resource.data.companyId == resource.data.companyId;
+      allow delete: if false;
+    }
+
+    match /proposals/{id} {
+      allow read: if isMembership(resource.data.companyId);
+      allow create: if hasAnyRole(request.resource.data.companyId, ["admin", "commercial"]);
+      allow update: if hasAnyRole(resource.data.companyId, ["admin", "commercial"])
+        && request.resource.data.companyId == resource.data.companyId;
+      allow delete: if false;
+    }
+
+    match /accounts_receivable/{id} {
+      allow read: if hasAnyRole(resource.data.companyId, ["admin", "finance", "viewer"]);
+      allow create, update, delete: if false;
+    }
+
+    match /accounts_payable/{id} {
+      allow read: if hasAnyRole(resource.data.companyId, ["admin", "finance", "viewer"]);
+      allow create, update, delete: if false;
+    }
+
+    match /charges/{id} {
+      allow read: if hasAnyRole(resource.data.companyId, ["admin", "finance", "viewer"]);
+      allow create, update, delete: if false;
+    }
+
+    match /payments/{id} {
+      allow read: if hasAnyRole(resource.data.companyId, ["admin", "finance", "viewer"]);
+      allow create, update, delete: if false;
+    }
+
+    match /tasks/{id} {
+      allow read: if isMembership(resource.data.companyId);
+      allow create: if hasAnyRole(request.resource.data.companyId, ["admin", "finance", "commercial"]);
+      allow update: if hasAnyRole(resource.data.companyId, ["admin", "finance", "commercial"])
+        && request.resource.data.companyId == resource.data.companyId;
+      allow delete: if false;
+    }
+
+    match /alerts/{id} {
+      allow read: if isMembership(resource.data.companyId);
+      allow create, update, delete: if false;
+    }
+
+    match /audit_logs/{id} {
+      allow read: if hasAnyRole(resource.data.companyId, ["admin", "viewer"]);
+      allow create, update, delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

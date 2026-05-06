@@ -1,0 +1,30 @@
+# Node / pnpm
+node_modules/
+pnpm-lock.yaml
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Logs
+*.log
+
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+build/
+
+# IDEs
+.idea/
+.vscode/
+*.iml
+
+# Firebase emulators
+firebase-debug.log
+ui-debug.log
+
+# Coverage
+coverage/
